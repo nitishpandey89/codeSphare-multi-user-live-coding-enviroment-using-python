@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark-modern">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodeSphere — Multi-User Live Collaborative IDE</title>
+  <meta name="description" content="Real-time multi-user live collaborative coding environment with interactive execution, live presence, multi-file workspace, and collaborative whiteboard.">
+  
+  <!-- Modern Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons for crisp UI -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- CodeSphere Bespoke Style System -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Monaco Editor AMD Loader -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.46.0/min/vs/loader.min.js"></script>
+</head>
+<body>
+  <!-- Top Application Navigation Bar -->
+  <header class="app-header" id="app-header">
+    <div class="header-left">
+      <div class="brand" title="CodeSphere Live Collaborative IDE">
+        <div class="brand-sphere">
+          <div class="sphere-glow"></div>
+          <i class="fa-solid fa-cube"></i>
+        </div>
+        <span class="brand-text">Code<strong>Sphere</strong></span>
+      </div>
+
+      <div class="room-pill" id="room-pill" title="Click to copy invite link">
+        <span class="room-dot"></span>
+        <span class="room-label" id="room-label">Room: Connecting...</span>
+        <i class="fa-regular fa-copy copy-icon"></i>
+      </div>
+
+      <div class="template-selector-wrap">
+        <select id="template-select" class="dropdown-select" title="Load Starter Template">
+          <option value="" disabled selected>⚡ Templates & Projects</option>
+          <option value="python_starter">🐍 Python Starter</option>
+          <option value="algorithms_dsa">🧠 Algorithms & DSA</option>
+          <option value="web_sandbox">🌐 Web Live Preview</option>
+          <option value="javascript_node">⚡ JavaScript (Node.js)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="header-center">
+      <!-- Main Execution and Action Controls -->
+      <button id="run-code-btn" class="btn btn-primary" title="Execute Code (Ctrl + Enter)">
+        <i class="fa-solid fa-play"></i>
+        <span>Run</span>
+        <span class="kbd-hint">Ctrl ↵</span>
+      </button>
+
+      <button id="kill-code-btn" class="btn btn-danger hidden" title="Kill Execution Process">
+        <i class="fa-solid fa-stop"></i>
+        <span>Stop</span>
+      </button>
+
+      <button id="format-code-btn" class="btn btn-ghost" title="Format Code">
+        <i class="fa-solid fa-align-left"></i>
+        <span>Format</span>
+      </button>
+
+      <div class="language-badge" id="language-badge">
+        <i class="fa-brands fa-python"></i>
+        <span id="language-name">Python</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <!-- Presence Avatars Stack -->
+      <div class="presence-stack" id="presence-stack" title="Collaborators active in this room">
+        <!-- Dynamic User Chips will be rendered here -->
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <!-- View and Feature Action Toggles -->
+      <button id="toggle-sidebar-btn" class="btn-icon" title="Toggle File Explorer (Ctrl + B)" aria-label="Toggle Sidebar">
+        <i class="fa-solid fa-folder-tree"></i>
+      </button>
+
+      <button id="toggle-whiteboard-tab-btn" class="btn-icon" title="Collaborative Whiteboard" aria-label="Whiteboard">
+        <i class="fa-solid fa-chalkboard"></i>
+      </button>
+
+      <button id="toggle-chat-tab-btn" class="btn-icon badge-holder" title="Live Room Chat" aria-label="Chat">
+        <i class="fa-solid fa-comment-dots"></i>
+        <span class="chat-badge hidden" id="chat-unread-badge">0</span>
+      </button>
+
+      <!-- Theme Switcher Dropdown -->
+      <div class="dropdown-wrapper">
+        <button id="theme-btn" class="btn-icon" title="Switch Theme">
+          <i class="fa-solid fa-palette"></i>
+        </button>
+        <div class="dropdown-menu theme-menu" id="theme-menu">
+          <div class="dropdown-item active" data-theme="dark-modern">🌙 Dark Modern</div>
+          <div class="dropdown-item" data-theme="one-dark">🌌 One Dark Pro</div>
+          <div class="dropdown-item" data-theme="dracula">🧛 Dracula</div>
+          <div class="dropdown-item" data-theme="monokai">🍂 Monokai</div>
+          <div class="dropdown-item" data-theme="cyberpunk">⚡ Cyberpunk 2077</div>
+          <div class="dropdown-item" data-theme="github-light">☀️ GitHub Light</div>
+        </div>
+      </div>
+
+      <!-- Share Invite Button -->
+      <button id="share-btn" class="btn btn-secondary" title="Invite Collaborators">
+        <i class="fa-solid fa-user-plus"></i>
+        <span>Share</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main App Layout Container -->
+  <div class="app-layout" id="app-layout">
+    
+    <!-- Left Sidebar: File Explorer & Project Files -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title">
+          <i class="fa-solid fa-folder-open"></i>
+          <span>EXPLORER</span>
+        </div>
+        <div class="sidebar-actions">
+          <button id="new-file-btn" class="btn-tool" title="New File">
+            <i class="fa-solid fa-file-circle-plus"></i>
+          </button>
+          <button id="export-zip-btn" class="btn-tool" title="Download Project as ZIP">
+            <i class="fa-solid fa-file-zipper"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Virtual File Tree -->
+      <div class="file-tree" id="file-tree">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Active Collaborators Panel inside Sidebar -->
+      <div class="collaborators-panel">
+        <div class="collab-header">
+          <span>COLLABORATORS (<span id="collab-count">1</span>)</span>
+          <span class="live-pulse"></span>
+        </div>
+        <div class="collab-list" id="collab-list">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- Resizable Splitter between Sidebar & Workspace -->
+    <div class="splitter vertical-splitter" id="sidebar-splitter"></div>
+
+    <!-- Center & Right Workspace: Editor & Dockable Panes -->
+    <main class="workspace" id="workspace">
+      
+      <!-- Editor Column / Top Pane -->
+      <section class="editor-pane" id="editor-pane">
+        <!-- Editor Tabs Bar -->
+        <div class="tab-bar" id="tab-bar">
+          <!-- Dynamic Tabs inserted here -->
+        </div>
+
+        <!-- Monaco Editor Host Element -->
+        <div class="monaco-wrapper" id="monaco-wrapper">
+          <div id="monaco-container"></div>
+          <div class="editor-loading-overlay" id="editor-loading">
+            <div class="spinner"></div>
+            <span>Loading CodeSphere Editor...</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Resizable Splitter between Editor and Bottom Dock -->
+      <div class="splitter horizontal-splitter" id="dock-splitter"></div>
+
+      <!-- Bottom / Dock Pane: Terminal, Preview, Chat, Whiteboard -->
+      <section class="dock-pane" id="dock-pane">
+        
+        <!-- Dock Navigation Bar -->
+        <div class="dock-header">
+          <div class="dock-tabs">
+            <button class="dock-tab active" data-dock="terminal" id="tab-terminal">
+              <i class="fa-solid fa-terminal"></i>
+              <span>Terminal & Output</span>
+              <span class="dock-indicator" id="terminal-status-indicator"></span>
+            </button>
+            
+            <button class="dock-tab" data-dock="preview" id="tab-preview">
+              <i class="fa-solid fa-desktop"></i>
+              <span>Live Web Preview</span>
+            </button>
+
+            <button class="dock-tab" data-dock="chat" id="tab-chat">
+              <i class="fa-solid fa-comments"></i>
+              <span>Room Chat</span>
+              <span class="tab-badge hidden" id="chat-tab-badge">0</span>
+            </button>
+
+            <button class="dock-tab" data-dock="whiteboard" id="tab-whiteboard">
+              <i class="fa-solid fa-pen-nib"></i>
+              <span>Whiteboard</span>
+            </button>
+
+            <button class="dock-tab" data-dock="ai-assistant" id="tab-ai-assistant">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>AI Helper</span>
+            </button>
+          </div>
+
+          <div class="dock-actions">
+            <!-- Terminal Specific Action Controls -->
+            <div class="terminal-controls" id="terminal-controls">
+              <div class="exec-metrics hidden" id="exec-metrics">
+                <span class="metric-item"><i class="fa-solid fa-clock"></i> <span id="metric-time">0 ms</span></span>
+                <span class="metric-item"><i class="fa-solid fa-tag"></i> <span id="metric-status">Success</span></span>
+              </div>
+              <button id="clear-terminal-btn" class="btn-tool" title="Clear Console">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+
+            <!-- Dock Size Controls -->
+            <button id="toggle-dock-maximize" class="btn-tool" title="Maximize / Restore Panel">
+              <i class="fa-regular fa-window-maximize"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dock Content Panels -->
+        <div class="dock-content">
+          
+          <!-- 1. Interactive Terminal Output Panel -->
+          <div class="dock-view active" id="view-terminal">
+            <div class="terminal-output" id="terminal-output">
+              <div class="terminal-banner">
+                <span class="banner-highlight">CodeSphere Interactive Terminal</span> — Output streams in real time.
+                <br>Type in the editor and click <kbd>Run</kbd> or press <kbd>Ctrl + Enter</kbd>.
+              </div>
+            </div>
+            <!-- Interactive stdin input bar -->
+            <div class="terminal-input-bar" id="terminal-input-bar">
+              <span class="prompt-symbol">❯</span>
+              <input type="text" id="terminal-stdin-input" placeholder="Standard input (stdin) prompt... Press Enter to send" autocomplete="off" />
+              <button id="send-stdin-btn" class="btn-send-stdin" title="Send standard input">
+                <i class="fa-solid fa-arrow-turn-up"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Live Web Preview Sandbox Panel -->
+          <div class="dock-view" id="view-preview">
+            <div class="preview-toolbar">
+              <span class="preview-url-badge"><i class="fa-solid fa-lock"></i> sandbox://localhost/preview</span>
+              <div class="preview-actions">
+                <button id="reload-preview-btn" class="btn-tool" title="Refresh Preview">
+                  <i class="fa-solid fa-rotate-right"></i>
+                </button>
+                <button id="open-preview-external-btn" class="btn-tool" title="Open Preview in New Tab">
+                  <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </button>
+              </div>
+            </div>
+            <div class="preview-frame-container">
+              <iframe id="preview-iframe" sandbox="allow-scripts allow-modals" title="Web Sandbox Live Preview"></iframe>
+            </div>
+          </div>
+
+          <!-- 3. Real-Time Room Chat Panel -->
+          <div class="dock-view" id="view-chat">
+            <div class="chat-container">
+              <div class="chat-messages" id="chat-messages">
+                <div class="chat-system-message">
+                  <i class="fa-solid fa-shield-halved"></i> Messages in this room are synchronized live across all active participants.
+                </div>
+              </div>
+              <form class="chat-input-form" id="chat-form">
+                <input type="text" id="chat-input" placeholder="Send a message to room collaborators..." autocomplete="off" required />
+                <button type="submit" class="btn btn-primary btn-send-chat">
+                  <i class="fa-solid fa-paper-plane"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- 4. Collaborative Shared Whiteboard Panel -->
+          <div class="dock-view" id="view-whiteboard">
+            <div class="whiteboard-container">
+              <div class="whiteboard-toolbar" id="whiteboard-toolbar">
+                <div class="tool-group">
+                  <button class="wb-tool active" data-tool="pen" title="Pencil / Draw"><i class="fa-solid fa-pencil"></i></button>
+                  <button class="wb-tool" data-tool="line" title="Straight Line"><i class="fa-solid fa-slash"></i></button>
+                  <button class="wb-tool" data-tool="rect" title="Rectangle"><i class="fa-regular fa-square"></i></button>
+                  <button class="wb-tool" data-tool="circle" title="Circle"><i class="fa-regular fa-circle"></i></button>
+                  <button class="wb-tool" data-tool="arrow" title="Arrow"><i class="fa-solid fa-arrow-right"></i></button>
+                  <button class="wb-tool" data-tool="text" title="Text Note"><i class="fa-solid fa-font"></i></button>
+                  <button class="wb-tool" data-tool="eraser" title="Eraser"><i class="fa-solid fa-eraser"></i></button>
+                </div>
+                
+                <div class="tool-separator"></div>
+
+                <div class="color-palette">
+                  <button class="color-swatch active" style="background: #3b82f6;" data-color="#3b82f6"></button>
+                  <button class="color-swatch" style="background: #ef4444;" data-color="#ef4444"></button>
+                  <button class="color-swatch" style="background: #10b981;" data-color="#10b981"></button>
+                  <button class="color-swatch" style="background: #f59e0b;" data-color="#f59e0b"></button>
+                  <button class="color-swatch" style="background: #a855f7;" data-color="#a855f7"></button>
+                  <button class="color-swatch" style="background: #f8fafc;" data-color="#f8fafc"></button>
+                </div>
+
+                <div class="tool-separator"></div>
+
+                <div class="stroke-width-wrap">
+                  <input type="range" id="wb-stroke-size" min="1" max="20" value="3" title="Brush Size">
+                </div>
+
+                <div class="tool-separator"></div>
+
+                <div class="tool-group">
+                  <button id="wb-clear-btn" class="wb-tool-danger" title="Clear Canvas"><i class="fa-solid fa-trash"></i></button>
+                  <button id="wb-export-btn" class="wb-tool" title="Export as PNG"><i class="fa-solid fa-download"></i></button>
+                </div>
+              </div>
+
+              <div class="canvas-wrapper" id="canvas-wrapper">
+                <canvas id="whiteboard-canvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. AI Assistant & Code Analysis Panel -->
+          <div class="dock-view" id="view-ai-assistant">
+            <div class="ai-assistant-container">
+              <div class="ai-quick-actions">
+                <button class="ai-btn" data-action="explain"><i class="fa-solid fa-book-open"></i> Explain Code</button>
+                <button class="ai-btn" data-action="bugs"><i class="fa-solid fa-bug-slash"></i> Find Bugs & Fixes</button>
+                <button class="ai-btn" data-action="complexity"><i class="fa-solid fa-chart-line"></i> Big-O Complexity</button>
+                <button class="ai-btn" data-action="testcases"><i class="fa-solid fa-vial-circle-check"></i> Generate Tests</button>
+              </div>
+              <div class="ai-response-area" id="ai-response-area">
+                <div class="ai-placeholder">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  <h4>CodeSphere Intelligent Assistant</h4>
+                  <p>Select any quick action above to inspect and analyze the active code file in real time.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- Status Bar at Bottom -->
+  <footer class="app-status-bar">
+    <div class="status-left">
+      <span class="status-item" id="status-connection"><i class="fa-solid fa-signal"></i> Connected</span>
+      <span class="status-item" id="status-file-info">main.py (Python)</span>
+      <span class="status-item" id="status-cursor-pos">Ln 1, Col 1</span>
+    </div>
+    <div class="status-right">
+      <span class="status-item" id="status-encoding">UTF-8</span>
+      <span class="status-item" id="status-spaces">Spaces: 4</span>
+      <span class="status-item"><i class="fa-solid fa-bolt"></i> CodeSphere v1.0</span>
+    </div>
+  </footer>
+
+  <!-- Modal: User Profile Setup -->
+  <div class="modal-backdrop" id="user-setup-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="fa-solid fa-user-astronaut"></i>
+          <span>Welcome to CodeSphere</span>
+        </div>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Choose a nickname and avatar color to collaborate in this live coding session.</p>
+        
+        <div class="form-group">
+          <label for="username-input">Your Display Name</label>
+          <input type="text" id="username-input" class="form-input" placeholder="e.g. Alex, CyberDev, Neo" maxlength="20" autofocus />
+        </div>
+
+        <div class="form-group">
+          <label>Avatar Color</label>
+          <div class="avatar-color-picker" id="avatar-color-picker">
+            <div class="color-option active" style="--c: #3b82f6;" data-color="#3b82f6"></div>
+            <div class="color-option" style="--c: #10b981;" data-color="#10b981"></div>
+            <div class="color-option" style="--c: #f59e0b;" data-color="#f59e0b"></div>
+            <div class="color-option" style="--c: #ef4444;" data-color="#ef4444"></div>
+            <div class="color-option" style="--c: #8b5cf6;" data-color="#8b5cf6"></div>
+            <div class="color-option" style="--c: #ec4899;" data-color="#ec4899"></div>
+            <div class="color-option" style="--c: #06b6d4;" data-color="#06b6d4"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="join-room-submit-btn" class="btn btn-primary btn-full">
+          <span>Join Collaborative Session</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Share Room Invite -->
+  <div class="modal-backdrop hidden" id="share-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="fa-solid fa-users"></i>
+          <span>Invite Collaborators</span>
+        </div>
+        <button class="modal-close-btn" id="close-share-modal-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Share this live session URL with anyone. Anyone with the link can edit and run code with you in real time.</p>
+        <div class="copy-field">
+          <input type="text" id="share-url-input" readonly />
+          <button id="copy-share-url-btn" class="btn btn-primary">
+            <i class="fa-regular fa-copy"></i>
+            <span>Copy</span>
+          </button>
+        </div>
+        <div class="share-toast hidden" id="share-toast">✅ Link copied to clipboard!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Create / Rename File -->
+  <div class="modal-backdrop hidden" id="file-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="file-modal-title">
+          <i class="fa-solid fa-file"></i>
+          <span>New File</span>
+        </div>
+        <button class="modal-close-btn" id="close-file-modal-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="file-name-input">Filename (e.g. <code>helper.py</code>, <code>styles.css</code>)</label>
+          <input type="text" id="file-name-input" class="form-input" placeholder="script.js" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="file-modal-submit-btn" class="btn btn-primary btn-full">Create File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Application Logic Scripts -->
+  <script src="js/terminal.js"></script>
+  <script src="js/whiteboard.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/collaboration.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
